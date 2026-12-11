@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 880" width="1400" height="880" font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#232F3E"/>
+    </marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7A869A"/>
+    </marker>
+  </defs>
+  <rect width="1400" height="880" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="20" y="34" font-size="22" font-weight="bold" fill="#232F3E">Sports Ticketing API - as-built architecture (Track B: EC2 + Docker + ECR)</text>
+
+  <!-- Left: actors -->
+  <rect x="20" y="300" width="200" height="96" rx="10" fill="#EEF4FF" stroke="#3B6FD8" stroke-width="2"/>
+  <text x="120" y="332" font-size="15" font-weight="bold" text-anchor="middle" fill="#1B3A7A">Fans / Evaluator</text>
+  <text x="120" y="354" font-size="12" text-anchor="middle" fill="#1B3A7A">browser (/docs), curl,</text>
+  <text x="120" y="372" font-size="12" text-anchor="middle" fill="#1B3A7A">test scripts</text>
+
+  <rect x="20" y="560" width="200" height="86" rx="10" fill="#F3F3F3" stroke="#555" stroke-width="2"/>
+  <text x="120" y="592" font-size="15" font-weight="bold" text-anchor="middle" fill="#333">Developer (me)</text>
+  <text x="120" y="614" font-size="12" text-anchor="middle" fill="#333">SSH :22 from My IP</text>
+  <text x="120" y="631" font-size="12" text-anchor="middle" fill="#333">git push</text>
+
+  <rect x="20" y="730" width="200" height="70" rx="10" fill="#F3F3F3" stroke="#555" stroke-width="2"/>
+  <text x="120" y="760" font-size="15" font-weight="bold" text-anchor="middle" fill="#333">GitHub repo</text>
+  <text x="120" y="780" font-size="12" text-anchor="middle" fill="#333">source code (public)</text>
+
+  <!-- AWS cloud -->
+  <rect x="250" y="56" width="1130" height="810" rx="14" fill="#FAFAFA" stroke="#232F3E" stroke-width="2.5"/>
+  <text x="270" y="84" font-size="15" font-weight="bold" fill="#232F3E">AWS Cloud  ·  Learner Lab account  ·  Region us-east-1</text>
+
+  <!-- VPC -->
+  <rect x="290" y="100" width="760" height="750" rx="10" fill="#F4FAF4" stroke="#2E8540" stroke-width="2"/>
+  <text x="310" y="124" font-size="14" font-weight="bold" fill="#2E8540">Default VPC  172.31.0.0/16</text>
+
+  <!-- Public subnet -->
+  <rect x="350" y="138" width="680" height="700" rx="8" fill="#ECF7EC" stroke="#4CAF50" stroke-width="1.5"/>
+  <text x="368" y="160" font-size="13" fill="#2E7D32">Public subnet (one Availability Zone) - route 0.0.0.0/0 → Internet Gateway</text>
+
+  <!-- Security group -->
+  <rect x="380" y="176" width="630" height="648" rx="8" fill="none" stroke="#D13212" stroke-width="2" stroke-dasharray="8 5"/>
+  <text x="396" y="198" font-size="13" font-weight="bold" fill="#D13212">Security Group "ticketing-sg"</text>
+  <text x="396" y="216" font-size="12" fill="#D13212">inbound: 80/tcp from 0.0.0.0/0  ·  22/tcp from My IP only  ·  everything else denied</text>
+
+  <!-- IGW -->
+  <rect x="262" y="318" width="64" height="64" rx="8" fill="#8C4FFF"/>
+  <text x="294" y="346" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">Internet</text>
+  <text x="294" y="361" font-size="11" font-weight="bold" text-anchor="middle" fill="#fff">Gateway</text>
+
+  <!-- EC2 -->
+  <rect x="410" y="232" width="580" height="576" rx="10" fill="#FFF6EB" stroke="#ED7100" stroke-width="2.5"/>
+  <text x="428" y="256" font-size="15" font-weight="bold" fill="#B85600">EC2 instance "ticketing-server"  ·  t3.micro  ·  Amazon Linux 2023</text>
+  <text x="428" y="276" font-size="12" fill="#B85600">Docker Engine + Docker Compose  ·  IAM instance profile: LabInstanceProfile (LabRole)</text>
+
+  <!-- Docker network -->
+  <rect x="436" y="296" width="530" height="300" rx="8" fill="#EAF3FB" stroke="#2496ED" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <text x="452" y="318" font-size="13" font-weight="bold" fill="#1D6FB8">Docker bridge network "backend" (private to the host)</text>
+
+  <!-- API container -->
+  <rect x="456" y="336" width="230" height="240" rx="8" fill="#ffffff" stroke="#2496ED" stroke-width="2"/>
+  <text x="571" y="362" font-size="15" font-weight="bold" text-anchor="middle" fill="#0B4F8A">ticketing-api</text>
+  <text x="571" y="384" font-size="12" text-anchor="middle" fill="#333">Python 3.12 · FastAPI · Uvicorn</text>
+  <text x="571" y="408" font-size="12" text-anchor="middle" fill="#333">image pulled from ECR</text>
+  <text x="571" y="432" font-size="12" text-anchor="middle" fill="#333">host :80 → container :8000</text>
+  <text x="571" y="456" font-size="12" text-anchor="middle" fill="#333">runs as non-root (uid 10001)</text>
+  <text x="571" y="480" font-size="12" text-anchor="middle" fill="#333">API key on writes</text>
+  <text x="571" y="504" font-size="12" text-anchor="middle" fill="#333">HEALTHCHECK /health/live</text>
+  <text x="571" y="528" font-size="12" text-anchor="middle" fill="#333">restart: unless-stopped</text>
+
+  <!-- DB container -->
+  <rect x="726" y="336" width="220" height="240" rx="8" fill="#ffffff" stroke="#336791" stroke-width="2"/>
+  <text x="836" y="362" font-size="15" font-weight="bold" text-anchor="middle" fill="#336791">ticketing-db</text>
+  <text x="836" y="384" font-size="12" text-anchor="middle" fill="#333">PostgreSQL 16 (alpine)</text>
+  <text x="836" y="408" font-size="12" text-anchor="middle" fill="#333">:5432 - NOT published</text>
+  <text x="836" y="432" font-size="12" text-anchor="middle" fill="#333">reachable only from api</text>
+  <text x="836" y="456" font-size="12" text-anchor="middle" fill="#333">table: tickets</text>
+  <text x="836" y="480" font-size="12" text-anchor="middle" fill="#333">HEALTHCHECK pg_isready</text>
+  <text x="836" y="504" font-size="12" text-anchor="middle" fill="#333">restart: unless-stopped</text>
+
+  <!-- EBS -->
+  <rect x="626" y="660" width="320" height="110" rx="10" fill="#F1E9FF" stroke="#7A3EF0" stroke-width="2"/>
+  <text x="786" y="690" font-size="14" font-weight="bold" text-anchor="middle" fill="#5B21B6">Amazon EBS gp3 root volume</text>
+  <text x="786" y="712" font-size="12" text-anchor="middle" fill="#333">Docker named volume "pgdata"</text>
+  <text x="786" y="732" font-size="12" text-anchor="middle" fill="#333">→ /var/lib/postgresql/data</text>
+  <text x="786" y="752" font-size="12" text-anchor="middle" fill="#333">survives container restart / recreate / reboot</text>
+
+  <!-- Right column: regional services -->
+  <text x="1076" y="124" font-size="13" font-weight="bold" fill="#232F3E">Regional services (outside VPC)</text>
+  <rect x="1076" y="140" width="286" height="112" rx="10" fill="#FFF0F0" stroke="#D13212" stroke-width="2"/>
+  <text x="1219" y="168" font-size="15" font-weight="bold" text-anchor="middle" fill="#A61B0B">Amazon ECR</text>
+  <text x="1219" y="190" font-size="12" text-anchor="middle" fill="#333">private repo: sports-ticketing-api</text>
+  <text x="1219" y="210" font-size="12" text-anchor="middle" fill="#333">tags: &lt;git-sha&gt;, latest</text>
+  <text x="1219" y="230" font-size="12" text-anchor="middle" fill="#333">scan on push enabled</text>
+
+  <rect x="1076" y="300" width="286" height="112" rx="10" fill="#FFF8E1" stroke="#DD9E00" stroke-width="2"/>
+  <text x="1219" y="328" font-size="15" font-weight="bold" text-anchor="middle" fill="#8A6100">AWS IAM</text>
+  <text x="1219" y="350" font-size="12" text-anchor="middle" fill="#333">LabRole via LabInstanceProfile</text>
+  <text x="1219" y="370" font-size="12" text-anchor="middle" fill="#333">temporary creds from IMDSv2</text>
+  <text x="1219" y="390" font-size="12" text-anchor="middle" fill="#333">no access keys on the server</text>
+
+  <!-- Legend -->
+  <rect x="1076" y="452" width="286" height="398" rx="10" fill="#ffffff" stroke="#BBB" stroke-width="1.5"/>
+  <text x="1092" y="478" font-size="14" font-weight="bold" fill="#232F3E">Request / data flow</text>
+  <text x="1092" y="502" font-size="12" fill="#333">1  HTTP request → IGW → SG (port 80)</text>
+  <text x="1092" y="522" font-size="12" fill="#333">2  host :80 → api container :8000</text>
+  <text x="1092" y="542" font-size="12" fill="#333">3  api → db over private network</text>
+  <text x="1092" y="562" font-size="12" fill="#333">     (SQLAlchemy, port 5432)</text>
+  <text x="1092" y="582" font-size="12" fill="#333">4  PostgreSQL writes to EBS volume</text>
+  <text x="1092" y="602" font-size="12" fill="#333">5  JSON response back the same way</text>
+  <text x="1092" y="636" font-size="14" font-weight="bold" fill="#232F3E">Deployment flow</text>
+  <text x="1092" y="660" font-size="12" fill="#333">A  git push → GitHub</text>
+  <text x="1092" y="680" font-size="12" fill="#333">B  EC2: git clone, docker build</text>
+  <text x="1092" y="700" font-size="12" fill="#333">C  docker push → ECR (IAM role)</text>
+  <text x="1092" y="720" font-size="12" fill="#333">D  docker compose pull + up -d</text>
+  <text x="1092" y="754" font-size="14" font-weight="bold" fill="#232F3E">Line styles</text>
+  <line x1="1094" y1="776" x2="1144" y2="776" stroke="#232F3E" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="1154" y="780" font-size="12" fill="#333">runtime request path</text>
+  <line x1="1094" y1="802" x2="1144" y2="802" stroke="#7A869A" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ag)"/>
+  <text x="1154" y="806" font-size="12" fill="#333">deploy / admin / IAM</text>
+  <rect x="1094" y="818" width="50" height="14" fill="none" stroke="#D13212" stroke-dasharray="6 4" stroke-width="2"/>
+  <text x="1154" y="830" font-size="12" fill="#333">security boundary</text>
+
+  <!-- ===== Arrows ===== -->
+  <!-- 1: user -> IGW -->
+  <line x1="220" y1="342" x2="258" y2="342" stroke="#232F3E" stroke-width="2.5" marker-end="url(#a)"/>
+  <circle cx="238" cy="326" r="10" fill="#232F3E"/><text x="238" y="330" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">1</text>
+  <!-- IGW -> api (port 80 through SG) -->
+  <line x1="326" y1="350" x2="452" y2="420" stroke="#232F3E" stroke-width="2.5" marker-end="url(#a)"/>
+  <circle cx="392" cy="374" r="10" fill="#232F3E"/><text x="392" y="378" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">2</text>
+  <text x="340" y="420" font-size="11" fill="#232F3E">HTTP :80</text>
+  <!-- 3: api -> db -->
+  <line x1="686" y1="456" x2="722" y2="456" stroke="#232F3E" stroke-width="2.5" marker-end="url(#a)"/>
+  <circle cx="705" cy="438" r="10" fill="#232F3E"/><text x="705" y="442" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">3</text>
+  <!-- 4: db -> EBS -->
+  <line x1="836" y1="576" x2="836" y2="656" stroke="#232F3E" stroke-width="2.5" marker-end="url(#a)"/>
+  <circle cx="852" cy="616" r="10" fill="#232F3E"/><text x="852" y="620" font-size="12" font-weight="bold" text-anchor="middle" fill="#fff">4</text>
+
+  <!-- Developer SSH -> IGW -->
+  <path d="M220,585 L244,585 L244,396 L270,384" fill="none" stroke="#7A869A" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ag)"/>
+  <text x="140" y="548" font-size="11" fill="#555">SSH :22 (My IP)</text>
+  <!-- Developer -> GitHub -->
+  <line x1="120" y1="646" x2="120" y2="726" stroke="#7A869A" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ag)"/>
+  <text x="128" y="692" font-size="11" fill="#555">A  git push</text>
+  <!-- GitHub -> EC2 clone -->
+  <path d="M220,765 L400,765 L400,700 L406,700" fill="none" stroke="#7A869A" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ag)"/>
+  <text x="232" y="756" font-size="11" fill="#555">B  git clone (HTTPS)</text>
+  <!-- EC2 <-> ECR push/pull -->
+  <path d="M990,300 L1030,300 L1030,196 L1072,196" fill="none" stroke="#7A869A" stroke-width="2" stroke-dasharray="6 4" marker-start="url(#ag)" marker-end="url(#ag)"/>
+  <text x="1080" y="274" font-size="12" fill="#555">C/D  docker push + pull (HTTPS 443)</text>
+  <!-- IAM -> EC2 -->
+  <path d="M1072,356 L1030,356 L1030,380 L994,380" fill="none" stroke="#7A869A" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ag)"/>
+  <text x="1080" y="432" font-size="12" fill="#555">role credentials → EC2</text>
+</svg>
