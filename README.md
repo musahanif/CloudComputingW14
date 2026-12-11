@@ -117,7 +117,7 @@ scripts/
   test-failure-recovery.sh  Crash / DB outage tests   -> evidence/05-*.log
   run-all-tests.sh      Runs all of the above
   cleanup.sh            Tear everything down
-docs/                   Architecture diagram, testing evidence, demo script
+docs/                   Architecture diagram, testing evidence (logs + screenshots)
 ```
 
 ## 5. Run locally (optional)

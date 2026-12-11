@@ -1,0 +1,203 @@
+==================================================================
+ 03-security
+ Date     : 2026-12-11 13:11:10 UTC
+ Target   : http://localhost
+ Run from : ip-172-31-21-172.ec2.internal
+==================================================================
+
+------------------------------------------------------------------
+## 1. Authentication on write endpoints
+------------------------------------------------------------------
+
+>>> POST /tickets   [no API key]
+    request: {"event_name":"Security Test Match","sport":"Football","venue":"Test Arena","event_date":"2027-05-01T19:00:00+07:00","section":"S94670","seat_row":"1","seat_number":1,"price":100}
+<<< HTTP 401
+    {
+      "detail": "Missing or invalid API key"
+    }
+    [PASS] Create WITHOUT API key is rejected
+
+>>> POST /tickets   [WRONG API key]
+    request: {"event_name":"Security Test Match","sport":"Football","venue":"Test Arena","event_date":"2027-05-01T19:00:00+07:00","section":"S94670","seat_row":"1","seat_number":1,"price":100}
+<<< HTTP 401
+    {
+      "detail": "Missing or invalid API key"
+    }
+    [PASS] Create with WRONG API key is rejected
+
+>>> DELETE /tickets/1   [no API key]
+<<< HTTP 401
+    {
+      "detail": "Missing or invalid API key"
+    }
+    [PASS] Delete WITHOUT API key is rejected
+
+>>> GET /tickets?limit=1   [no API key]
+<<< HTTP 200
+    {
+      "total": 15,
+      "limit": 1,
+      "offset": 0,
+      "items": [
+        {
+          "id": 1,
+          "event_name": "Bangkok United vs Buriram United",
+          "sport": "Football",
+          "venue": "Thammasat Stadium",
+          "event_date": "2027-01-17T12:00:00Z",
+          "section": "A",
+          "seat_row": "12",
+          "seat_number": 1,
+          "price": 850.0,
+          "status": "AVAILABLE",
+          "holder_name": null,
+          "holder_email": null,
+          "created_at": "2026-12-11T13:10:25.102893Z",
+          "updated_at": "2026-12-11T13:10:25.102893Z"
+        }
+      ]
+    }
+    [PASS] Public read still works (by design)
+
+------------------------------------------------------------------
+## 2. Input validation
+------------------------------------------------------------------
+
+>>> POST /tickets   [valid API key]
+    request: {"event_name":"Security Test Match","sport":"Football","venue":"Test Arena","event_date":"2027-05-01T19:00:00+07:00","section":"S94670","seat_row":"1","seat_number":1,"price":-50}
+<<< HTTP 422
+    {
+      "detail": [
+        {
+          "type": "greater_than_equal",
+          "loc": [
+            "body",
+            "price"
+          ],
+          "msg": "Input should be greater than or equal to 0",
+          "input": -50,
+          "ctx": {
+            "ge": 0
+          }
+        }
+      ]
+    }
+    [PASS] Negative price rejected
+
+>>> POST /tickets   [valid API key]
+    request: {"event_name":"Security Test Match","sport":"Football","venue":"Test Arena","event_date":"2027-05-01T19:00:00+07:00","section":"S94670","seat_row":"1","seat_number":"abc","price":100}
+<<< HTTP 422
+    {
+      "detail": [
+        {
+          "type": "int_parsing",
+          "loc": [
+            "body",
+            "seat_number"
+          ],
+          "msg": "Input should be a valid integer, unable to parse string as an integer",
+          "input": "abc"
+        }
+      ]
+    }
+    [PASS] Wrong type rejected
+
+>>> POST /tickets   [valid API key]
+    request: {"event_name":"Security Test Match","sport":"Football","venue":"Test Arena","event_date":"2027-05-01T19:00:00+07:00","section":"S94670","seat_row":"1","seat_number":1,"price":100,"status":"SOLD"}
+<<< HTTP 422
+    {
+      "detail": [
+        {
+          "type": "extra_forbidden",
+          "loc": [
+            "body",
+            "status"
+          ],
+          "msg": "Extra inputs are not permitted",
+          "input": "SOLD"
+        }
+      ]
+    }
+    [PASS] Mass-assignment of 'status' rejected
+
+>>> POST /tickets/1/purchase   [valid API key]
+    request: {"holder_name":"X Y","holder_email":"not-an-email"}
+<<< HTTP 422
+    {
+      "detail": [
+        {
+          "type": "value_error",
+          "loc": [
+            "body",
+            "holder_email"
+          ],
+          "msg": "value is not a valid email address: An email address must have an @-sign.",
+          "input": "not-an-email",
+          "ctx": {
+            "reason": "An email address must have an @-sign."
+          }
+        }
+      ]
+    }
+    [PASS] Invalid e-mail rejected
+
+------------------------------------------------------------------
+## 3. SQL injection attempt
+------------------------------------------------------------------
+
+>>> GET /tickets?event=x%27%20OR%20%271%27%3D%271   [no API key]
+<<< HTTP 200
+    {
+      "total": 0,
+      "limit": 50,
+      "offset": 0,
+      "items": []
+    }
+    [PASS] Injection string treated as plain text (0 matches, no error)
+
+>>> GET /tickets?event=%27%3B%20DROP%20TABLE%20tickets%3B--   [no API key]
+<<< HTTP 200
+    {
+      "total": 0,
+      "limit": 50,
+      "offset": 0,
+      "items": []
+    }
+    [PASS] DROP TABLE attempt harmless
+
+>>> GET /health   [valid API key]
+    request: none
+<<< HTTP 200
+    {
+      "status": "ok",
+      "database": "up",
+      "version": "1.0.0",
+      "container": "e9cbb384b424",
+      "started_at": "2026-12-11T13:11:09.729150+00:00",
+      "uptime_seconds": 1.0
+    }
+    [PASS] Table still there, DB healthy
+
+------------------------------------------------------------------
+## 4. Network exposure (Security Group + Docker networking)
+------------------------------------------------------------------
+    port 5432: closed/filtered
+    port 8000: closed/filtered
+    port 3306: closed/filtered
+    port 22: OPEN
+    (only 80 should be open to the world; 22 only from your own IP)
+
+------------------------------------------------------------------
+## 5. Host-level checks (running on the EC2 instance)
+------------------------------------------------------------------
+    [PASS] API container runs as non-root (uid 10001)
+    [PASS] Database port is not published on the host
+    [PASS] .env (secrets) is not tracked by git
+fatal: not a git repository (or any of the parent directories): .git
+    [PASS] No AWS access keys committed in the repo
+    IAM role on instance: LabRole (temporary credentials, no keys on disk)
+
+==================================================================
+ RESULT: 18 passed, 0 failed
+ Evidence saved to: evidence/03-security-20261211-131110.log
+==================================================================

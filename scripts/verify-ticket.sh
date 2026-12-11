@@ -9,6 +9,6 @@ uptime -s | sed 's/^/    booted at: /'
 section "Containers restarted automatically (restart: unless-stopped + docker enabled at boot)"
 docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
 wait_healthy 120
-call GET /health none; expect 200 "API healthy after reboot"
+call GET /health "" none; expect 200 "API healthy after reboot"
 call GET "/tickets/$ID" "" none; expect 200 "Ticket $ID still exists after EC2 reboot"
 summary

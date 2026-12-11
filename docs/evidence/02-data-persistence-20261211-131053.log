@@ -1,0 +1,159 @@
+==================================================================
+ 02-data-persistence
+ Date     : 2026-12-11 13:10:53 UTC
+ Target   : http://localhost
+ Run from : ip-172-31-21-172.ec2.internal
+==================================================================
+
+------------------------------------------------------------------
+## 1. Create a ticket
+------------------------------------------------------------------
+
+>>> POST /tickets   [valid API key]
+    request: {"event_name":"Persistence Test Match","sport":"Football","venue":"Rajamangala Stadium","event_date":"2027-04-01T19:00:00+07:00","section":"P94653","seat_row":"1","seat_number":1,"price":500}
+<<< HTTP 201
+    {
+      "id": 17,
+      "event_name": "Persistence Test Match",
+      "sport": "Football",
+      "venue": "Rajamangala Stadium",
+      "event_date": "2027-04-01T12:00:00Z",
+      "section": "P94653",
+      "seat_row": "1",
+      "seat_number": 1,
+      "price": 500.0,
+      "status": "AVAILABLE",
+      "holder_name": null,
+      "holder_email": null,
+      "created_at": "2026-12-11T13:10:53.356925Z",
+      "updated_at": "2026-12-11T13:10:53.356925Z"
+    }
+    [PASS] Ticket created
+    -> ticket id = 17
+
+------------------------------------------------------------------
+## 2. Restart the API container (docker compose restart api)
+------------------------------------------------------------------
+ Container ticketing-api Restarting 
+ Container ticketing-api Started 
+    waiting for http://localhost/health to return 200 ...
+    healthy again after 2s
+
+>>> GET /tickets/17   [no API key]
+<<< HTTP 200
+    {
+      "id": 17,
+      "event_name": "Persistence Test Match",
+      "sport": "Football",
+      "venue": "Rajamangala Stadium",
+      "event_date": "2027-04-01T12:00:00Z",
+      "section": "P94653",
+      "seat_row": "1",
+      "seat_number": 1,
+      "price": 500.0,
+      "status": "AVAILABLE",
+      "holder_name": null,
+      "holder_email": null,
+      "created_at": "2026-12-11T13:10:53.356925Z",
+      "updated_at": "2026-12-11T13:10:53.356925Z"
+    }
+    [PASS] Ticket still there after API restart
+
+------------------------------------------------------------------
+## 3. Restart the DATABASE container (docker compose restart db)
+------------------------------------------------------------------
+ Container ticketing-db Restarting 
+ Container ticketing-db Started 
+    waiting for http://localhost/health to return 200 ...
+    healthy again after 0s
+
+>>> GET /tickets/17   [no API key]
+<<< HTTP 200
+    {
+      "id": 17,
+      "event_name": "Persistence Test Match",
+      "sport": "Football",
+      "venue": "Rajamangala Stadium",
+      "event_date": "2027-04-01T12:00:00Z",
+      "section": "P94653",
+      "seat_row": "1",
+      "seat_number": 1,
+      "price": 500.0,
+      "status": "AVAILABLE",
+      "holder_name": null,
+      "holder_email": null,
+      "created_at": "2026-12-11T13:10:53.356925Z",
+      "updated_at": "2026-12-11T13:10:53.356925Z"
+    }
+    [PASS] Ticket still there after DB restart
+
+------------------------------------------------------------------
+## 4. Tear down and recreate the whole stack (docker compose down; up -d)
+------------------------------------------------------------------
+    containers are DELETED here; only the named volume 'pgdata' remains
+ Container ticketing-api Stopping 
+ Container ticketing-api Stopped 
+ Container ticketing-api Removing 
+ Container ticketing-api Removed 
+ Container ticketing-db Stopping 
+ Container ticketing-db Stopped 
+ Container ticketing-db Removing 
+ Container ticketing-db Removed 
+ Network sports-ticketing_backend Removing 
+ Network sports-ticketing_backend Removed 
+NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+ Network sports-ticketing_backend Creating 
+ Network sports-ticketing_backend Created 
+ Container ticketing-db Creating 
+ Container ticketing-db Created 
+ Container ticketing-api Creating 
+ Container ticketing-api Created 
+ Container ticketing-db Starting 
+ Container ticketing-db Started 
+ Container ticketing-db Waiting 
+ Container ticketing-db Healthy 
+ Container ticketing-api Starting 
+ Container ticketing-api Started 
+    waiting for http://localhost/health to return 200 ...
+    healthy again after 2s
+NAME            IMAGE                        COMMAND                  SERVICE   CREATED         STATUS                            PORTS
+ticketing-api   sports-ticketing-api:local   "uvicorn app.main:ap…"   api       8 seconds ago   Up 2 seconds (health: starting)   0.0.0.0:80->8000/tcp, [::]:80->8000/tcp
+ticketing-db    postgres:16-alpine           "docker-entrypoint.s…"   db        8 seconds ago   Up 7 seconds (healthy)            5432/tcp
+
+>>> GET /tickets/17   [no API key]
+<<< HTTP 200
+    {
+      "id": 17,
+      "event_name": "Persistence Test Match",
+      "sport": "Football",
+      "venue": "Rajamangala Stadium",
+      "event_date": "2027-04-01T12:00:00Z",
+      "section": "P94653",
+      "seat_row": "1",
+      "seat_number": 1,
+      "price": 500.0,
+      "status": "AVAILABLE",
+      "holder_name": null,
+      "holder_email": null,
+      "created_at": "2026-12-11T13:10:53.356925Z",
+      "updated_at": "2026-12-11T13:10:53.356925Z"
+    }
+    [PASS] Ticket still there after containers were recreated
+
+------------------------------------------------------------------
+## 5. Where the data lives
+------------------------------------------------------------------
+volume=sports-ticketing_pgdata mountpoint=/var/lib/docker/volumes/sports-ticketing_pgdata/_data (on the EC2 EBS root volume)
+ id |       event_name       | section | seat_row | seat_number |  status   
+----+------------------------+---------+----------+-------------+-----------
+ 17 | Persistence Test Match | P94653  | 1        |           1 | AVAILABLE
+(1 row)
+
+
+Optional step 6 (EC2 reboot): run 'sudo reboot', reconnect, then:
+    ./scripts/verify-ticket.sh 17
+
+==================================================================
+ RESULT: 4 passed, 0 failed
+ Evidence saved to: evidence/02-data-persistence-20261211-131053.log
+==================================================================

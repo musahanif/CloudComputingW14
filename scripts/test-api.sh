@@ -7,8 +7,8 @@ RUN=$(( $(date +%s) % 100000 ))
 TICKET="{\"event_name\":\"Bangkok United vs Buriram United\",\"sport\":\"Football\",\"venue\":\"Thammasat Stadium\",\"event_date\":\"2027-01-17T19:00:00+07:00\",\"section\":\"T$RUN\",\"seat_row\":\"12\",\"seat_number\":7,\"price\":850}"
 
 section "Service health"
-call GET /health none;            expect 200 "API is up and connected to PostgreSQL"
-call GET / none;                  expect 200 "Root endpoint responds"
+call GET /health "" none;            expect 200 "API is up and connected to PostgreSQL"
+call GET / "" none;                  expect 200 "Root endpoint responds"
 
 section "CREATE  POST /tickets"
 call POST /tickets "$TICKET";     expect 201 "Ticket created"

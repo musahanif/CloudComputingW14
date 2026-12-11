@@ -1,0 +1,261 @@
+==================================================================
+ 01-api-functional
+ Date     : 2026-12-11 13:10:53 UTC
+ Target   : http://localhost
+ Run from : ip-172-31-21-172.ec2.internal
+==================================================================
+
+------------------------------------------------------------------
+## Service health
+------------------------------------------------------------------
+
+>>> GET /health   [valid API key]
+    request: none
+<<< HTTP 200
+    {
+      "status": "ok",
+      "database": "up",
+      "version": "1.0.0",
+      "container": "af491170110b",
+      "started_at": "2026-12-11T13:10:22.956154+00:00",
+      "uptime_seconds": 30.1
+    }
+    [PASS] API is up and connected to PostgreSQL
+
+>>> GET /   [valid API key]
+    request: none
+<<< HTTP 200
+    {
+      "service": "sports-ticketing-api",
+      "version": "1.0.0",
+      "docs": "/docs",
+      "health": "/health"
+    }
+    [PASS] Root endpoint responds
+
+------------------------------------------------------------------
+## CREATE  POST /tickets
+------------------------------------------------------------------
+
+>>> POST /tickets   [valid API key]
+    request: {"event_name":"Bangkok United vs Buriram United","sport":"Football","venue":"Thammasat Stadium","event_date":"2027-01-17T19:00:00+07:00","section":"T94653","seat_row":"12","seat_number":7,"price":850}
+<<< HTTP 201
+    {
+      "id": 15,
+      "event_name": "Bangkok United vs Buriram United",
+      "sport": "Football",
+      "venue": "Thammasat Stadium",
+      "event_date": "2027-01-17T12:00:00Z",
+      "section": "T94653",
+      "seat_row": "12",
+      "seat_number": 7,
+      "price": 850.0,
+      "status": "AVAILABLE",
+      "holder_name": null,
+      "holder_email": null,
+      "created_at": "2026-12-11T13:10:53.068208Z",
+      "updated_at": "2026-12-11T13:10:53.068208Z"
+    }
+    [PASS] Ticket created
+    -> new ticket id = 15
+
+------------------------------------------------------------------
+## READ  GET /tickets/{id} and GET /tickets
+------------------------------------------------------------------
+
+>>> GET /tickets/15   [no API key]
+<<< HTTP 200
+    {
+      "id": 15,
+      "event_name": "Bangkok United vs Buriram United",
+      "sport": "Football",
+      "venue": "Thammasat Stadium",
+      "event_date": "2027-01-17T12:00:00Z",
+      "section": "T94653",
+      "seat_row": "12",
+      "seat_number": 7,
+      "price": 850.0,
+      "status": "AVAILABLE",
+      "holder_name": null,
+      "holder_email": null,
+      "created_at": "2026-12-11T13:10:53.068208Z",
+      "updated_at": "2026-12-11T13:10:53.068208Z"
+    }
+    [PASS] Read single ticket
+
+>>> GET /tickets?sport=football&limit=5   [no API key]
+<<< HTTP 200
+    {
+      "total": 9,
+      "limit": 5,
+      "offset": 0,
+      "items": [
+        {
+          "id": 1,
+          "event_name": "Bangkok United vs Buriram United",
+          "sport": "Football",
+          "venue": "Thammasat Stadium",
+          "event_date": "2027-01-17T12:00:00Z",
+          "section": "A",
+          "seat_row": "12",
+          "seat_number": 1,
+          "price": 850.0,
+          "status": "AVAILABLE",
+          "holder_name": null,
+          "holder_email": null,
+          "created_at": "2026-12-11T13:10:25.102893Z",
+          "updated_at": "2026-12-11T13:10:25.102893Z"
+        },
+        {
+          "id": 3,
+          "event_name": "Bangkok United vs Buriram United",
+          "sport": "Football",
+          "venue": "Thammasat Stadium",
+          "event_date": "2027-01-17T12:00:00Z",
+          "section": "A",
+          "seat_row": "12",
+          "seat_number": 2,
+          "price": 850.0,
+          "status": "AVAILABLE",
+          "holder_name": null,
+          "holder_email": null,
+          "created_at": "2026-12-11T13:10:25.162921Z",
+          "updated_at": "2026-12-11T13:10:25.162921Z"
+        },
+        {
+          "id": 5,
+          "event_name": "Bangkok United vs Buriram United",
+          "sport": "Football",
+          "venue": "Thammasat Stadium",
+          "event_date": "2027-01-17T12:00:00Z",
+          "section": "A",
+          "seat_row": "12",
+          "seat_number": 3,
+          "price": 850.0,
+          "status": "AVAILABLE",
+          "holder_name": null,
+          "holder_email": null,
+          "created_at": "2026-12-11T13:10:25.205779Z",
+          "updated_at": "2026-12-11T13:10:25.205779Z"
+        },
+        {
+          "id": 7,
+          "event_name": "Bangkok United vs Buriram United",
+          "sport": "Football",
+          "venue": "Thammasat Stadium",
+          "event_date": "2027-01-17T12:00:00Z",
+          "section": "A",
+          "seat_row": "12",
+          "seat_number": 4,
+          "price": 850.0,
+          "status": "AVAILABLE",
+          "holder_name": null,
+          "holder_email": null,
+          "created_at": "2026-12-11T13:10:25.245708Z",
+          "updated_at": "2026-12-11T13:10:25.245708Z"
+        },
+        {
+          "id": 15,
+          "event_name": "Bangkok United vs Buriram United",
+          "sport": "Football",
+          "venue": "Thammasat Stadium",
+          "event_date": "2027-01-17T12:00:00Z",
+          "section": "T94653",
+          "seat_row": "12",
+          "seat_number": 7,
+          "price": 850.0,
+          "status": "AVAILABLE",
+          "holder_name": null,
+          "holder_email": null,
+          "created_at": "2026-12-11T13:10:53.068208Z",
+          "updated_at": "2026-12-11T13:10:53.068208Z"
+        }
+      ]
+    }
+    [PASS] List with filter
+
+------------------------------------------------------------------
+## UPDATE  PUT /tickets/{id}
+------------------------------------------------------------------
+
+>>> PUT /tickets/15   [valid API key]
+    request: {"price": 990.50}
+<<< HTTP 200
+    {
+      "id": 15,
+      "event_name": "Bangkok United vs Buriram United",
+      "sport": "Football",
+      "venue": "Thammasat Stadium",
+      "event_date": "2027-01-17T12:00:00Z",
+      "section": "T94653",
+      "seat_row": "12",
+      "seat_number": 7,
+      "price": 990.5,
+      "status": "AVAILABLE",
+      "holder_name": null,
+      "holder_email": null,
+      "created_at": "2026-12-11T13:10:53.068208Z",
+      "updated_at": "2026-12-11T13:10:53.229962Z"
+    }
+    [PASS] Price updated
+
+------------------------------------------------------------------
+## Business rule: purchase, then double purchase
+------------------------------------------------------------------
+
+>>> POST /tickets/15/purchase   [valid API key]
+    request: {"holder_name":"Somchai Jaidee","holder_email":"somchai@example.com"}
+<<< HTTP 200
+    {
+      "id": 15,
+      "event_name": "Bangkok United vs Buriram United",
+      "sport": "Football",
+      "venue": "Thammasat Stadium",
+      "event_date": "2027-01-17T12:00:00Z",
+      "section": "T94653",
+      "seat_row": "12",
+      "seat_number": 7,
+      "price": 990.5,
+      "status": "SOLD",
+      "holder_name": "Somchai Jaidee",
+      "holder_email": "somchai@example.com",
+      "created_at": "2026-12-11T13:10:53.068208Z",
+      "updated_at": "2026-12-11T13:10:53.254106Z"
+    }
+    [PASS] Ticket purchased (status SOLD)
+
+>>> POST /tickets/15/purchase   [valid API key]
+    request: {"holder_name":"Another Fan","holder_email":"fan@example.com"}
+<<< HTTP 409
+    {
+      "detail": "Ticket 15 is SOLD, not AVAILABLE"
+    }
+    [PASS] Second purchase of same seat rejected
+
+>>> POST /tickets   [valid API key]
+    request: {"event_name":"Bangkok United vs Buriram United","sport":"Football","venue":"Thammasat Stadium","event_date":"2027-01-17T19:00:00+07:00","section":"T94653","seat_row":"12","seat_number":7,"price":850}
+<<< HTTP 409
+    {
+      "detail": "That seat already exists for this event"
+    }
+    [PASS] Duplicate seat for same event rejected
+
+------------------------------------------------------------------
+## DELETE  DELETE /tickets/{id}
+------------------------------------------------------------------
+
+>>> DELETE /tickets/15   [valid API key]
+<<< HTTP 204
+    [PASS] Ticket deleted
+
+>>> GET /tickets/15   [no API key]
+<<< HTTP 404
+    {
+      "detail": "Ticket 15 not found"
+    }
+    [PASS] Deleted ticket no longer found
+
+==================================================================
+ RESULT: 11 passed, 0 failed
+ Evidence saved to: evidence/01-api-functional-20261211-131053.log
+==================================================================

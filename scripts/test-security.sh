@@ -24,7 +24,7 @@ section "3. SQL injection attempt"
 call GET "/tickets?event=x%27%20OR%20%271%27%3D%271" "" none
 check "Injection string treated as plain text (0 matches, no error)" [ "$LAST_STATUS" = "200" -a "$(field "['total']")" = "0" ]
 call GET "/tickets?event=%27%3B%20DROP%20TABLE%20tickets%3B--" "" none; expect 200 "DROP TABLE attempt harmless"
-call GET /health none; expect 200 "Table still there, DB healthy"
+call GET /health "" none; expect 200 "Table still there, DB healthy"
 
 section "4. Network exposure (Security Group + Docker networking)"
 for port in 5432 8000 3306 22; do

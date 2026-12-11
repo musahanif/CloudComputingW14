@@ -1,0 +1,151 @@
+==================================================================
+ 05-failure-recovery
+ Date     : 2026-12-11 13:11:10 UTC
+ Target   : http://localhost
+ Run from : ip-172-31-21-172.ec2.internal
+==================================================================
+Created reference ticket id=18
+
+------------------------------------------------------------------
+## Scenario 1: the API process crashes (SIGKILL)
+------------------------------------------------------------------
+
+>>> GET /health   [valid API key]
+    request: none
+<<< HTTP 200
+    {
+      "status": "ok",
+      "database": "up",
+      "version": "1.0.0",
+      "container": "e9cbb384b424",
+      "started_at": "2026-12-11T13:11:09.729150+00:00",
+      "uptime_seconds": 1.3
+    }
+    restart count before: 0
+    $ sudo kill -9 31070   (simulated crash)
+state now: Up Less than a second (health: starting)
+    waiting for http://localhost/health to return 200 ...
+    healthy again after 2s
+    recovered in ~3s; restart count now: 1
+
+>>> GET /health   [valid API key]
+    request: none
+<<< HTTP 200
+    {
+      "status": "ok",
+      "database": "up",
+      "version": "1.0.0",
+      "container": "e9cbb384b424",
+      "started_at": "2026-12-11T13:11:13.263786+00:00",
+      "uptime_seconds": 1.0
+    }
+    [PASS] Docker restarted the API automatically (started_at changed)
+
+>>> GET /tickets/18   [no API key]
+<<< HTTP 200
+    {
+      "id": 18,
+      "event_name": "Recovery Test Match",
+      "sport": "Football",
+      "venue": "Test Arena",
+      "event_date": "2027-06-01T12:00:00Z",
+      "section": "R94670",
+      "seat_row": "1",
+      "seat_number": 1,
+      "price": 300.0,
+      "status": "AVAILABLE",
+      "holder_name": null,
+      "holder_email": null,
+      "created_at": "2026-12-11T13:11:10.979588Z",
+      "updated_at": "2026-12-11T13:11:10.979588Z"
+    }
+    [PASS] Data intact after API crash
+
+------------------------------------------------------------------
+## Scenario 2: the database goes down
+------------------------------------------------------------------
+    $ docker stop ticketing-db
+
+>>> GET /health   [valid API key]
+    request: none
+<<< HTTP 503
+    {
+      "status": "degraded",
+      "database": "down",
+      "version": "1.0.0",
+      "container": "e9cbb384b424",
+      "started_at": "2026-12-11T13:11:13.263786+00:00",
+      "uptime_seconds": 3.3
+    }
+    [PASS] Health reports degraded (503), API itself stays up
+
+>>> GET /tickets/18   [no API key]
+<<< HTTP 503
+    {
+      "detail": "Database temporarily unavailable, please retry"
+    }
+    [PASS] Requests fail gracefully with 503 (no crash, no stack trace)
+    $ docker start ticketing-db
+    waiting for http://localhost/health to return 200 ...
+    healthy again after 1s
+    database back in ~1s
+
+>>> GET /tickets/18   [no API key]
+<<< HTTP 200
+    {
+      "id": 18,
+      "event_name": "Recovery Test Match",
+      "sport": "Football",
+      "venue": "Test Arena",
+      "event_date": "2027-06-01T12:00:00Z",
+      "section": "R94670",
+      "seat_row": "1",
+      "seat_number": 1,
+      "price": 300.0,
+      "status": "AVAILABLE",
+      "holder_name": null,
+      "holder_email": null,
+      "created_at": "2026-12-11T13:11:10.979588Z",
+      "updated_at": "2026-12-11T13:11:10.979588Z"
+    }
+    [PASS] Service and data fully recovered after DB restart
+
+------------------------------------------------------------------
+## Scenario 3: whole EC2 instance reboot (manual)
+------------------------------------------------------------------
+    1) sudo reboot          2) SSH back in after ~1 min
+    3) cd sports-ticketing-aws && ./scripts/verify-ticket.sh 18
+
+------------------------------------------------------------------
+## Container logs around the failures (last 25 lines)
+------------------------------------------------------------------
+    INFO:     172.19.0.1:38722 - "POST /tickets HTTP/1.1" 422 Unprocessable Entity
+    INFO:     172.19.0.1:38726 - "POST /tickets HTTP/1.1" 422 Unprocessable Entity
+    INFO:     172.19.0.1:38740 - "POST /tickets HTTP/1.1" 422 Unprocessable Entity
+    INFO:     172.19.0.1:38754 - "POST /tickets/1/purchase HTTP/1.1" 422 Unprocessable Entity
+    INFO:     172.19.0.1:38770 - "GET /tickets?event=x%27%20OR%20%271%27%3D%271 HTTP/1.1" 200 OK
+    INFO:     172.19.0.1:38778 - "GET /tickets?event=%27%3B%20DROP%20TABLE%20tickets%3B-- HTTP/1.1" 200 OK
+    INFO:     172.19.0.1:38790 - "GET /health HTTP/1.1" 200 OK
+    2026-12-11 13:11:10,985 INFO ticketing.api: Created ticket id=18 event='Recovery Test Match' seat=R94670-1-1
+    INFO:     172.19.0.1:38800 - "POST /tickets HTTP/1.1" 201 Created
+    INFO:     172.19.0.1:38802 - "GET /health HTTP/1.1" 200 OK
+    INFO:     Started server process [1]
+    INFO:     Waiting for application startup.
+    2026-12-11 13:11:13,324 INFO ticketing.api: Starting Sports Ticketing API v1.0.0 on host e9cbb384b424
+    2026-12-11 13:11:13,364 INFO ticketing.db: Database reachable; schema ready (attempt 1)
+    INFO:     Application startup complete.
+    INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+    INFO:     172.19.0.1:38840 - "GET /health HTTP/1.1" 200 OK
+    INFO:     172.19.0.1:38850 - "GET /health HTTP/1.1" 200 OK
+    INFO:     172.19.0.1:38858 - "GET /tickets/18 HTTP/1.1" 200 OK
+    INFO:     172.19.0.1:36696 - "GET /health HTTP/1.1" 503 Service Unavailable
+    2026-12-11 13:11:16,622 ERROR ticketing.api: Database unavailable: OperationalError
+    INFO:     172.19.0.1:36698 - "GET /tickets/18 HTTP/1.1" 503 Service Unavailable
+    INFO:     172.19.0.1:36712 - "GET /health HTTP/1.1" 503 Service Unavailable
+    INFO:     172.19.0.1:36716 - "GET /health HTTP/1.1" 200 OK
+    INFO:     172.19.0.1:36728 - "GET /tickets/18 HTTP/1.1" 200 OK
+
+==================================================================
+ RESULT: 5 passed, 0 failed
+ Evidence saved to: evidence/05-failure-recovery-20261211-131110.log
+==================================================================

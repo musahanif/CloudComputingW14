@@ -1,0 +1,58 @@
+==================================================================
+ 04-after-ec2-reboot
+ Date     : 2026-12-11 14:16:56 UTC
+ Target   : http://localhost
+ Run from : ip-172-31-21-172.ec2.internal
+==================================================================
+
+------------------------------------------------------------------
+## Host uptime (proves a reboot happened)
+------------------------------------------------------------------
+    booted at: 2026-12-11 14:15:35
+
+------------------------------------------------------------------
+## Containers restarted automatically (restart: unless-stopped + docker enabled at boot)
+------------------------------------------------------------------
+NAMES           STATUS                        PORTS
+ticketing-api   Up About a minute (healthy)   0.0.0.0:80->8000/tcp, :::80->8000/tcp
+ticketing-db    Up About a minute (healthy)   5432/tcp
+    waiting for http://localhost/health to return 200 ...
+    healthy again after 0s
+
+>>> GET /health   [valid API key]
+    request: none
+<<< HTTP 200
+    {
+      "status": "ok",
+      "database": "up",
+      "version": "1.0.0",
+      "container": "e9cbb384b424",
+      "started_at": "2026-12-11T14:15:46.164051+00:00",
+      "uptime_seconds": 70.7
+    }
+    [PASS] API healthy after reboot
+
+>>> GET /tickets/18   [no API key]
+<<< HTTP 200
+    {
+      "id": 18,
+      "event_name": "Recovery Test Match",
+      "sport": "Football",
+      "venue": "Test Arena",
+      "event_date": "2027-06-01T12:00:00Z",
+      "section": "R94670",
+      "seat_row": "1",
+      "seat_number": 1,
+      "price": 300.0,
+      "status": "AVAILABLE",
+      "holder_name": null,
+      "holder_email": null,
+      "created_at": "2026-12-11T13:11:10.979588Z",
+      "updated_at": "2026-12-11T13:11:10.979588Z"
+    }
+    [PASS] Ticket 18 still exists after EC2 reboot
+
+==================================================================
+ RESULT: 2 passed, 0 failed
+ Evidence saved to: evidence/04-after-ec2-reboot-20261211-141656.log
+==================================================================
