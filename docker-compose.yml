@@ -1,0 +1,48 @@
+# Two services on one EC2 host:
+#   api -> FastAPI container, image pulled from Amazon ECR, published on port 80
+#   db  -> PostgreSQL 16, private Docker network only, data in a named volume on EBS
+name: sports-ticketing
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ticketing-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [backend]
+    # NOTE: no "ports:" - the database is NOT reachable from outside the host
+
+  api:
+    image: ${API_IMAGE:-sports-ticketing-api:local}
+    build: .
+    container_name: ticketing-api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      API_KEY: ${API_KEY}
+      APP_VERSION: ${APP_VERSION:-1.0.0}
+    ports:
+      - "80:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  pgdata:
+
+networks:
+  backend:
